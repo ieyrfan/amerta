@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div style="height: 300px; width: 600px; background-color: #141b22; position: relative;">
+        <canvas id="trendChart"></canvas>
+    </div>
+    <script>
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        const metric = 'flow_rate_lpm';
+        const thresholds = { min: 180.0 };
+        const dataPoints = Array(61).fill(undefined);
+        const labels = Array(61).fill('12:00');
+        
+        const datasets = [{
+            label: `Actual ${metric}`,
+            data: dataPoints,
+            borderColor: '#ffab00',
+            backgroundColor: 'rgba(255, 171, 0, 0.1)',
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            tension: 0.2,
+            fill: true
+        }];
+        
+        if (thresholds.min) {
+             datasets.push({
+                 label: 'MIN THRESHOLD',
+                 data: Array(dataPoints.length).fill(thresholds.min),
+                 borderColor: '#ff1744',
+                 borderWidth: 2,
+                 borderDash: [5, 5],
+                 pointRadius: 0,
+                 fill: false
+             });
+        }
+        
+        try {
+            new Chart(ctx, {
+                type: 'line',
+                data: { labels: labels, datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { grid: { color: 'rgba(30, 42, 54, 0.5)', drawBorder: false }, ticks: { color: '#5c6e80', maxTicksLimit: 12 } },
+                        y: { grid: { color: 'rgba(30, 42, 54, 0.5)', drawBorder: false }, ticks: { color: '#5c6e80' } }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#c8d6e5', font: { family: "'JetBrains Mono', monospace" } } },
+                        tooltip: { backgroundColor: '#141b22', titleColor: '#c8d6e5', bodyColor: '#c8d6e5', borderColor: '#1e2a36', borderWidth: 1 }
+                    }
+                }
+            });
+            console.log("SUCCESS");
+        } catch (e) {
+            console.error("CHART ERROR:", e.message);
+        }
+    </script>
+</body>
+</html>

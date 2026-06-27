@@ -1,0 +1,367 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: AMERTA Pipeline Operations Command Center Infrastructure
+
+Parameters:
+  LabRoleArn:
+    Type: String
+    Description: ARN of the pre-existing LabRole to use for Lambda execution
+    Default: arn:aws:iam::339713134071:role/LabRole
+
+Resources:
+  # Cognito Identity Provider
+  AmertaUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: amerta-operators
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          RequireUppercase: true
+
+  AmertaUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: amerta-dashboard-client
+      UserPoolId: !Ref AmertaUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+  # API Keys
+  TelemetryApiKey:
+    Type: AWS::ApiGateway::ApiKey
+    Properties:
+      Name: AmertaTelemetryKey
+      Enabled: true
+      Value: fQc71L9f4b4OqU2T601c38C757G6i769F8vB5f0R
+
+  TelemetryUsagePlan:
+    Type: AWS::ApiGateway::UsagePlan
+    Properties:
+      UsagePlanName: AmertaTelemetryPlan
+      ApiStages:
+        - ApiId: !Ref IngestApi
+          Stage: prod
+
+  TelemetryUsagePlanKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Properties:
+      KeyId: !Ref TelemetryApiKey
+      KeyType: API_KEY
+      UsagePlanId: !Ref TelemetryUsagePlan
+
+  # DynamoDB Tables
+  SensorDataTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: amerta_sensor_data
+      AttributeDefinitions:
+        - AttributeName: pipeline_id
+          AttributeType: S
+        - AttributeName: timestamp
+          AttributeType: N
+      KeySchema:
+        - AttributeName: pipeline_id
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  PipelineStatusTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: amerta_pipeline_status
+      AttributeDefinitions:
+        - AttributeName: pipeline_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pipeline_id
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  AlertHistoryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: amerta_alert_history
+      AttributeDefinitions:
+        - AttributeName: alert_id
+          AttributeType: S
+        - AttributeName: timestamp_epoch
+          AttributeType: N
+      KeySchema:
+        - AttributeName: alert_id
+          KeyType: HASH
+        - AttributeName: timestamp_epoch
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  ControlStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: amerta_control_state
+      AttributeDefinitions:
+        - AttributeName: pipeline_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pipeline_id
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+
+  AuditTrailTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: amerta_audit_trail
+      AttributeDefinitions:
+        - AttributeName: log_id
+          AttributeType: S
+        - AttributeName: timestamp
+          AttributeType: N
+      KeySchema:
+        - AttributeName: log_id
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
+
+  # SNS Topic
+  AmertaAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: amerta-pipeline-alerts
+
+  # SSM Parameters (Thresholds)
+  PressureMaxParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /amerta/pipelines/thresholds/pressure_bar_max
+      Type: String
+      Value: "95.0"
+  PressureMinParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /amerta/pipelines/thresholds/pressure_bar_min
+      Type: String
+      Value: "15.0"
+  TempMaxParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /amerta/pipelines/thresholds/temperature_c_max
+      Type: String
+      Value: "78.0"
+  FlowMinParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /amerta/pipelines/thresholds/flow_rate_lpm_min
+      Type: String
+      Value: "180.0"
+  VibMaxParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /amerta/pipelines/thresholds/vibration_index_max
+      Type: String
+      Value: "65.0"
+
+  # S3 Bucket for Dashboard
+  DashboardBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "amerta-dashboard-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+      WebsiteConfiguration:
+        IndexDocument: index.html
+
+  DashboardBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DashboardBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action: s3:GetObject
+            Resource: !Sub "arn:aws:s3:::${DashboardBucket}/*"
+
+  # API Gateways
+  IngestApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Auth:
+        ApiKeyRequired: true
+
+
+  DashboardApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Cors:
+        AllowOrigin: "'*'"
+        AllowMethods: "'GET, POST, OPTIONS'"
+      Auth:
+        Authorizers:
+          CognitoAuth:
+            UserPoolArn: !GetAtt AmertaUserPool.Arn
+
+
+  # Telemetry Ingest Lambda
+  TelemetryIngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: amerta-telemetry-ingest
+      CodeUri: backend/
+      Handler: telemetry_ingest.lambda_handler
+      Runtime: python3.11
+      MemorySize: 128
+      Timeout: 10
+      Role: !Ref LabRoleArn
+      Environment:
+        Variables:
+          SENSOR_DATA_TABLE: !Ref SensorDataTable
+          PIPELINE_STATUS_TABLE: !Ref PipelineStatusTable
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            Path: /telemetry
+            Method: post
+            RestApiId: !Ref IngestApi
+
+  # Dashboard API Lambda
+  DashboardApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: amerta-dashboard-api
+      CodeUri: backend/
+      Handler: dashboard_api.lambda_handler
+      Runtime: python3.11
+      MemorySize: 128
+      Timeout: 10
+      Role: !Ref LabRoleArn
+      Environment:
+        Variables:
+          SENSOR_DATA_TABLE: !Ref SensorDataTable
+          PIPELINE_STATUS_TABLE: !Ref PipelineStatusTable
+          ALERT_HISTORY_TABLE: !Ref AlertHistoryTable
+      Events:
+        StatusEvent:
+          Type: Api
+          Properties:
+            Path: /status
+            Method: get
+            RestApiId: !Ref DashboardApi
+            Auth:
+              Authorizer: CognitoAuth
+        AlertsEvent:
+          Type: Api
+          Properties:
+            Path: /alerts
+            Method: get
+            RestApiId: !Ref DashboardApi
+            Auth:
+              Authorizer: CognitoAuth
+        HistoryEvent:
+          Type: Api
+          Properties:
+            Path: /pipeline/{id}/history
+            Method: get
+            RestApiId: !Ref DashboardApi
+            Auth:
+              Authorizer: CognitoAuth
+
+  # Anomaly Detector Lambda
+  AnomalyDetectorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: amerta-anomaly-detector
+      CodeUri: backend/
+      Handler: anomaly_detector.lambda_handler
+      Runtime: python3.11
+      MemorySize: 256
+      Timeout: 30
+      Role: !Ref LabRoleArn
+      Environment:
+        Variables:
+          PIPELINE_STATUS_TABLE: !Ref PipelineStatusTable
+          ALERT_HISTORY_TABLE: !Ref AlertHistoryTable
+          SNS_TOPIC_ARN: !Ref AmertaAlertsTopic
+      Events:
+        ScheduleEvent:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 minute)
+            Name: amerta-anomaly-check-schedule
+
+  # Control API Lambda
+  ControlApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: amerta-control-api
+      CodeUri: backend/
+      Handler: control_api.lambda_handler
+      Runtime: python3.11
+      MemorySize: 128
+      Timeout: 10
+      Role: !Ref LabRoleArn
+      Environment:
+        Variables:
+          CONTROL_STATE_TABLE: !Ref ControlStateTable
+          AUDIT_TRAIL_TABLE: !Ref AuditTrailTable
+          PIPELINE_STATUS_TABLE: !Ref PipelineStatusTable
+      Events:
+        GetControlEvent:
+          Type: Api
+          Properties:
+            Path: /control
+            Method: get
+            RestApiId: !Ref DashboardApi
+            Auth:
+              Authorizer: CognitoAuth
+        PostControlEvent:
+          Type: Api
+          Properties:
+            Path: /control
+            Method: post
+            RestApiId: !Ref DashboardApi
+            Auth:
+              Authorizer: CognitoAuth
+        GetAuditEvent:
+          Type: Api
+          Properties:
+            Path: /audit
+            Method: get
+            RestApiId: !Ref DashboardApi
+            Auth:
+              Authorizer: CognitoAuth
+
+Outputs:
+  DashboardURL:
+    Description: URL of the Amerta Dashboard
+    Value: !GetAtt DashboardBucket.WebsiteURL
+  IngestApiUrl:
+    Value: !Sub "https://${IngestApi}.execute-api.${AWS::Region}.amazonaws.com/prod/telemetry"
+  DashboardApiUrl:
+    Value: !Sub "https://${DashboardApi}.execute-api.${AWS::Region}.amazonaws.com/prod"
+  UserPoolId:
+    Value: !Ref AmertaUserPool
+  UserPoolClientId:
+    Value: !Ref AmertaUserPoolClient

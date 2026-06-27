@@ -1,0 +1,192 @@
+/* AMERTA CORP - ENTERPRISE SCADA THEME */
+:root {
+    --bg-primary: #f4f6f8;
+    --bg-panel: #ffffff;
+    --border-color: #e2e8f0;
+    
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    
+    --accent-blue: #00857E; /* Petronas/Corporate Teal */
+    --accent-red: #ef4444;
+    --accent-green: #10b981;
+    --accent-yellow: #f59e0b;
+    
+    --font-sans: 'Segoe UI', 'Arial', sans-serif;
+    --font-mono: 'Consolas', 'Courier New', monospace;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+}
+
+/* TOP HEADER */
+.header {
+    background-color: var(--accent-blue);
+    color: #ffffff;
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.header h1 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+.header-status {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+}
+
+/* MAIN LAYOUT */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 250px 1fr 350px;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    height: calc(100vh - 60px);
+}
+
+/* SIDEBAR & PANELS */
+.panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.panel-header {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+}
+
+/* TYPOGRAPHY */
+h2, h3 { font-weight: 600; }
+.mono-text { font-family: var(--font-mono); }
+
+/* PIPELINE CARDS */
+.pipeline-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--accent-blue);
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+.pipeline-card:hover {
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+.metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    font-family: var(--font-mono);
+}
+
+/* STATUS COLORS */
+.status-operational { border-left-color: var(--accent-green); }
+.status-warning { border-left-color: var(--accent-yellow); }
+.status-critical { border-left-color: var(--accent-red); background-color: #fef2f2; }
+.status-maintenance { border-left-color: var(--text-secondary); }
+
+.badge {
+    padding: 0.2rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    color: white;
+}
+.badge.operational { background: var(--accent-green); }
+.badge.warning { background: var(--accent-yellow); }
+.badge.critical { background: var(--accent-red); }
+
+/* ALERTS & AUDIT */
+.alert-item {
+    padding: 0.75rem;
+    border-left: 3px solid var(--accent-red);
+    background: #fef2f2;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+    border-radius: 0 4px 4px 0;
+}
+.terminal {
+    background: #1e1e1e;
+    color: #00ff00;
+    font-family: var(--font-mono);
+    padding: 1rem;
+    font-size: 0.8rem;
+    border-radius: 4px;
+    overflow-y: auto;
+    flex-grow: 1;
+}
+
+/* CONTROLS */
+button {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 500;
+    font-family: var(--font-sans);
+    transition: all 0.2s;
+}
+button:hover { background: #f1f5f9; }
+button.btn-danger {
+    background: var(--accent-red);
+    color: white;
+    border: none;
+}
+button.btn-danger:hover { background: #dc2626; }
+
+select, input[type="range"] {
+    width: 100%;
+    padding: 0.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-family: var(--font-sans);
+}
+
+/* CHART CONTAINER */
+.chart-container {
+    height: 250px;
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    padding: 1rem;
+    border-radius: 4px;
+}

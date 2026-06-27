@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMERTA - Secure Login</title>
+    <link rel="stylesheet" href="css/command.css">
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600&family=Consolas:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-primary);
+            overflow: hidden;
+        }
+        
+        .login-container {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            position: relative;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .login-header h1 {
+            font-size: 1.75rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            margin-bottom: 0.5rem;
+        }
+
+        .login-header p {
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+        }
+
+        .step-container {
+            display: none;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .step-container.active {
+            display: flex;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .form-group input {
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            font-family: var(--font-sans);
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .btn-login {
+            background-color: var(--accent-blue);
+            color: #ffffff;
+            border: none;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-login:hover {
+            background-color: #006b65;
+        }
+        
+        .btn-login:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .auth-error {
+            color: var(--accent-red);
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+            text-align: center;
+            min-height: 1.5em;
+        }
+
+        .security-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            color: var(--accent-green);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            margin-top: 1rem;
+        }
+        
+        .back-link {
+            text-align: center;
+            display: block;
+            margin-top: 0.5rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.875rem;
+            transition: color 0.2s;
+        }
+        
+        .back-link:hover {
+            color: var(--text-primary);
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-container">
+        <div class="login-header">
+            <h1>AMERTA</h1>
+            <p>Pipeline Operations Command Center</p>
+        </div>
+
+        <!-- Step 1: Login or Sign Up -->
+        <form id="step-1" class="step-container active">
+            <div class="form-group">
+                <label for="operator-id">Operator Email</label>
+                <input type="email" id="operator-id" placeholder="name@example.com" required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="operator-password">Password</label>
+                <input type="password" id="operator-password" placeholder="••••••••" required autocomplete="current-password">
+            </div>
+            <div class="auth-error" id="error-message-1"></div>
+            <button type="submit" class="btn-login" id="btn-request-otp">Secure Login</button>
+            <a href="#" id="btn-signup" class="back-link">Register New Operator</a>
+        </form>
+
+        <!-- Step 2: Verify Registration Code -->
+        <form id="step-2" class="step-container">
+            <div style="text-align: center; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                A verification code has been sent to your email. Enter it below to confirm your registration.
+            </div>
+            <div class="form-group">
+                <label for="otp-code">Verification Code</label>
+                <input type="text" id="otp-code" placeholder="6-digit code" required autocomplete="one-time-code" maxlength="6" pattern="\d{6}">
+            </div>
+            <div class="auth-error" id="error-message-2"></div>
+            <button type="submit" class="btn-login" id="btn-verify-otp">Confirm Registration</button>
+            <a href="#" id="btn-back" class="back-link">← Cancel Registration</a>
+        </form>
+
+        <div class="security-badge">
+            AWS COGNITO ZERO-TRUST SECURED
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/login.js?v=5"></script>
+</body>
+</html>

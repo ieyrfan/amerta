@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Amerta Corp - Pipeline Command Center</title>
+    <link rel="stylesheet" href="css/command.css">
+    
+    <!-- Dependencies -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+    <!-- Corporate Header -->
+    <header class="header">
+        <h1>AMERTA PIPELINE COMMAND CENTER</h1>
+        <div class="header-status">
+            <span>OPERATOR: <span id="operator-id">SYSTEM</span></span>
+            <span>DATE: <span id="current-time">--:--:--</span></span>
+            <button id="btn-export" class="btn">Export Shift Report (PDF)</button>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        
+        <!-- Left Sidebar: Pipeline Overview -->
+        <aside class="panel">
+            <div class="panel-header">
+                <span>Network Overview</span>
+                <button id="btn-refresh" style="padding: 2px 6px; font-size: 10px;">REFRESH</button>
+            </div>
+            
+            <div id="status-grid" style="overflow-y: auto; flex-grow: 1;">
+                <div style="padding: 20px; text-align: center; color: #666;">
+                    Connecting to AWS infrastructure...
+                </div>
+            </div>
+            
+            <div style="margin-top: 10px; font-size: 0.8rem; color: #666; text-align: center;">
+                Next auto-refresh in <span id="refresh-timer">12</span>s
+            </div>
+        </aside>
+
+        <!-- Center: HMI & Analytics -->
+        <main style="display: flex; flex-direction: column; gap: 1.5rem;">
+            
+            <!-- HMI Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span>Supervisory Control & Data Acquisition (SCADA)</span>
+                    <select id="hmi-pipeline-select" style="width: 200px; margin-bottom: 0;">
+                        <!-- Dynamically populated -->
+                    </select>
+                </div>
+                
+                <div id="hmi-container">
+                    <!-- SVG will be injected here -->
+                </div>
+                
+                <!-- Manual Control Overrides -->
+                <div style="display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+                    <div style="flex: 1;">
+                        <strong style="color: var(--accent-red); display: block; margin-bottom: 0.5rem;">EMERGENCY SHUTDOWN (ESD)</strong>
+                        <button id="btn-esd-arm" class="btn-danger">ARM ESD</button>
+                        <button id="btn-esd-fire" class="btn-danger" style="display: none; background: #990000;">CONFIRM SHUTDOWN</button>
+                    </div>
+                    <div style="flex: 1;">
+                        <strong style="display: block; margin-bottom: 0.5rem;">MANUAL VALVE THROTTLE</strong>
+                        <input type="range" id="valve-throttle" min="0" max="100" value="100">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-family: var(--font-mono);">
+                            <span>CLOSED</span>
+                            <span id="valve-throttle-val">100%</span>
+                            <span>OPEN</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trend Chart -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span>Historical Telemetry (1 Hour)</span>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <select id="chart-pipeline-select" style="width: 150px; margin-bottom: 0; padding: 2px;">
+                            <!-- Dynamically populated -->
+                        </select>
+                        <select id="chart-metric-select" style="width: 150px; margin-bottom: 0; padding: 2px;">
+                            <option value="pressure_bar">Pressure (bar)</option>
+                            <option value="flow_rate_lpm">Flow (L/m)</option>
+                            <option value="temperature_celsius">Temp (°C)</option>
+                            <option value="vibration_index">Vibration</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+            
+        </main>
+
+        <!-- Right Sidebar: Alarms & Audit -->
+        <aside style="display: flex; flex-direction: column; gap: 1.5rem;">
+            
+            <div class="panel" style="flex: 1;">
+                <div class="panel-header">
+                    <span>Active Incident Feed</span>
+                    <select id="alert-filter" style="width: 120px; margin-bottom: 0; padding: 2px;">
+                        <option value="ALL">All Alerts</option>
+                        <option value="CRITICAL">Critical Only</option>
+                    </select>
+                </div>
+                <div id="alert-feed" style="overflow-y: auto; max-height: 200px;"></div>
+            </div>
+
+            <div class="panel" style="flex: 1;">
+                <div class="panel-header">Predictive AI Diagnostics</div>
+                <div id="ai-insights-panel" style="font-size: 0.85rem;"></div>
+            </div>
+
+            <div class="panel" style="flex: 1; padding: 0;">
+                <div class="panel-header" style="margin: 1rem 1rem 0 1rem;">System Audit Trail</div>
+                <div id="audit-trail" class="terminal" style="margin: 1rem;">
+                    > SYSTEM: Booting SCADA Interface...<br>
+                </div>
+            </div>
+            
+        </aside>
+
+    </div>
+
+    <!-- Alarm Audio -->
+    <audio id="alarm-audio" src="assets/alarm.mp3" loop preload="auto"></audio>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js?v=2"></script>
+    <script src="js/status-grid.js"></script>
+    <script src="js/alert-feed.js"></script>
+    <script src="js/trend-chart.js"></script>
+    <script src="js/app.js"></script>
+    
+    <script>
+        const opId = sessionStorage.getItem('amerta_operator_id');
+        if (opId) {
+            document.getElementById('operator-id').textContent = opId;
+        }
+    </script>
+</body>
+</html>
