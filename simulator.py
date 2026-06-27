@@ -129,8 +129,8 @@ while True:
         
         try:
             with urllib.request.urlopen(req) as response:
-                if response.status == 200:
-                    pass # Silencing success print to avoid spam, we log anomalies and ESDs
+                if response.status in (200, 201):
+                    pass # Success - silencing to avoid spam, anomalies and ESDs are logged above
                 else:
                     print(f"[{time.strftime('%H:%M:%S')}] Error sending for {pid}: {response.status}")
         except Exception as e:
